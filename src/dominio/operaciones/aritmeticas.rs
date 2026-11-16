@@ -4,7 +4,7 @@
 //! división, después suma y resta, con evaluación de izquierda a derecha entre
 //! operadores de la misma prioridad. Los paréntesis agrupan subexpresiones.
 
-use crate::calculadora::error::ErrorCalculo;
+use crate::dominio::error::ErrorCalculo;
 
 /// Evalúa una expresión con números decimales, signos, paréntesis y cuatro operaciones.
 ///
@@ -15,7 +15,7 @@ use crate::calculadora::error::ErrorCalculo;
 /// # Ejemplos
 ///
 /// ```
-/// use prueba_gpui::calculadora::operaciones::aritmeticas::evaluar;
+/// use prueba_gpui::dominio::operaciones::aritmeticas::evaluar;
 ///
 /// assert_eq!(evaluar("2 + 3 * 4"), Ok(14.0));
 /// assert_eq!(evaluar("(2 + 3) * 4"), Ok(20.0));
@@ -185,7 +185,7 @@ fn validar_resultado(valor: f64) -> Result<f64, ErrorCalculo> {
 #[cfg(test)]
 mod pruebas {
     use super::evaluar;
-    use crate::calculadora::error::ErrorCalculo;
+    use crate::dominio::error::ErrorCalculo;
 
     /// Comprueba la precedencia y la asociatividad izquierda de las operaciones.
     #[test]
