@@ -22,6 +22,40 @@ nuevas funcionalidades.
   o agregar dependencias; no inventes números de versión.
 - Prefiere soluciones idiomáticas de Rust y evita dependencias innecesarias.
 
+## Arquitectura
+
+Utiliza una arquitectura hexagonal ligera en un solo paquete Rust, organizada
+por módulos. La dirección de dependencias es `interfaz → aplicacion → dominio`.
+
+- **Dominio (`src/dominio`):** contiene las operaciones, la evaluación de
+  expresiones y los errores de cálculo. Usa tipos normales de Rust y devuelve
+  errores explícitos mediante `Result`. No depende de GPUI ni de la sesión.
+- **Aplicación (`src/aplicacion`):** coordina los casos de uso mediante
+  `SesionCalculadora`, que conserva la entrada, el resultado y el error.
+  Expone acciones para insertar, calcular, limpiar y consultar la pantalla.
+  No depende de GPUI ni realiza tareas de renderizado.
+- **Interfaz (`src/interfaz`):** actúa como adaptador de entrada y presentación
+  con GPUI. La vista posee una sesión, convierte eventos en acciones y notifica
+  los cambios para actualizar la pantalla. Mantén separados la vista, los
+  componentes visuales y el arranque de la ventana.
+- **Entrada y núcleo:** `src/main.rs` inicia el adaptador de escritorio;
+  `src/lib.rs` expone dominio y aplicación para probarlos sin abrir ventanas.
+
+Mantén los tipos de GPUI, como `Context`, `Window` y las implementaciones de
+`Render`, dentro de la interfaz. Conserva el estado visual en la vista y las
+reglas matemáticas en el dominio. Utiliza llamadas síncronas para los cálculos
+actuales.
+
+Los métodos públicos de la sesión constituyen los puertos de entrada. Introduce
+puertos de salida como traits solo cuando exista una dependencia externa real,
+por ejemplo persistencia: define el contrato en el núcleo que lo necesita,
+impleméntalo en un adaptador y conecta ambos durante el arranque. No crees un
+trait por operación ni agregues múltiples crates, contenedores de dependencias
+o buses de eventos sin una necesidad concreta.
+
+Prueba el dominio y la sesión independientemente de GPUI. Mantén estas reglas
+coherentes con [ARQUITECTURA.md](ARQUITECTURA.md), que describe el diseño.
+
 ## Papel del asistente
 
 Actúa como un asistente de desarrollo sénior que acompaña a un ingeniero de
