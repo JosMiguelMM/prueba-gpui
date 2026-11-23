@@ -1,1 +1,21 @@
+# Artefactos de compilación de Rust
 /target
+
+# Directorio local de habilidades y herramientas del proyecto
+/skills
+
+# Archivos temporales y de respaldo
+*.rs.bk
+*.swp
+*.swo
+.DS_Store
+Thumbs.db
+
+# Configuración local de editores e IDE
+.idea/
+.vscode/
+
+# Variables de entorno y secretos locales
+.env
+.env.*
+!.env.example
