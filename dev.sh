@@ -1,2 +1,0 @@
-clear
-exec cargo run -- "$@"
