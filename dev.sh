@@ -1,2 +1,2 @@
 clear
-env -u WAYLAND_DISPLAY cargo run
+exec cargo run -- "$@"

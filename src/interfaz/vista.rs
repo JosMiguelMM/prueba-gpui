@@ -19,7 +19,7 @@ impl Render for Calculadora {
             f32::from(window.viewport_size().height),
         );
         let pantalla = self.sesion.texto_pantalla().to_owned();
-        div()
+        let contenido = div()
             .size_full()
             .flex()
             .flex_col()
@@ -224,6 +224,7 @@ impl Render for Calculadora {
                             cx.notify();
                         }),
                     )),
-            )
+            );
+        super::ventana::decorar(contenido, window)
     }
 }

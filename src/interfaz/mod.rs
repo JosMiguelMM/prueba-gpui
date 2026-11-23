@@ -1,15 +1,15 @@
 //! Adaptador de escritorio: arranque, vista y componentes de GPUI.
 
 mod componentes;
+mod ventana;
 mod vista;
 
 use gpui::{App, AppContext, Bounds, TitlebarOptions, WindowBounds, WindowOptions, px, size};
-use gpui_platform::application;
 use vista::Calculadora;
 
 /// Inicia GPUI y abre una ventana centrada con la vista de la calculadora.
 pub fn iniciar() {
-    application().run(|cx: &mut App| {
+    ventana::aplicacion().run(|cx: &mut App| {
         let bounds = WindowBounds::Windowed(Bounds::centered(None, size(px(360.), px(520.)), cx));
         let resultado = cx.open_window(
             WindowOptions {
