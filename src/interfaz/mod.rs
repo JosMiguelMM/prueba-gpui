@@ -1,6 +1,8 @@
 //! Adaptador de escritorio: arranque, vista y componentes de GPUI.
 
 mod componentes;
+#[cfg(target_os = "linux")]
+pub(crate) mod monitor_recursos;
 mod ventana;
 mod vista;
 
