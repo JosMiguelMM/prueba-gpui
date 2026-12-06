@@ -6,15 +6,17 @@ Las dependencias siguen la dirección `interfaz → aplicacion → dominio`.
 - **Dominio:** evalúa expresiones aritméticas y devuelve `Result<f64, ErrorCalculo>`.
   No conoce el estado de la sesión ni GPUI.
 - **Aplicación:** `SesionCalculadora` conserva la entrada, el resultado y el error.
-  Ofrece `insertar`, `calcular`, `limpiar` y `texto_pantalla`; traduce los símbolos
-  visuales antes de invocar el dominio. Sus campos son privados.
+  Ofrece `insertar`, `calcular`, `calcular_raiz`, `limpiar`, `texto_pantalla` y `hay_error`.
+  Traduce los símbolos visuales antes de invocar el dominio. Sus campos son privados.
 - **Interfaz:** la vista posee una sesión, dirige los eventos a sus métodos y
   notifica a GPUI para actualizar la pantalla. Los componentes manejan el estilo
   y el escalado; el módulo de arranque abre la ventana desde `main`.
 
 El núcleo se expone mediante `lib.rs` para probarlo sin inicializar una ventana.
-La evaluación es síncrona y se conservan las reglas de entrada y recuperación de
-errores. Porcentaje y raíz cuadrada siguen pendientes, como antes del cambio.
+La evaluación es síncrona. El porcentaje posfijo divide entre cien el número o
+grupo anterior cuando se evalúa la expresión. La raíz cuadrada se aplica de
+inmediato a la expresión completa o al resultado visible. Las raíces negativas
+producen un error recuperable al limpiar o ingresar una nueva expresión.
 
 Los puertos de entrada son los métodos públicos de la sesión. Actualmente no hay
 servicios externos que requieran puertos de salida. Si se incorpora persistencia,

@@ -1,14 +1,17 @@
 //! Estado y acciones de una sesión de calculadora.
 
-use crate::dominio::operaciones::aritmeticas::evaluar;
+use crate::dominio::{
+    error::ErrorCalculo,
+    operaciones::{aritmeticas::evaluar, cientificas::raiz_cuadrada},
+};
 
 /// Sesión de cálculo con entrada, resultado y errores recuperables.
 #[derive(Default)]
 pub struct SesionCalculadora {
     /// Expresión que el usuario está construyendo o que acaba de evaluar.
     entrada: String,
-    /// Resultado más reciente, mostrado hasta que se introduzca otro valor.
-    resultado: Option<String>,
+    /// Indica que la entrada contiene el resultado de un cálculo.
+    muestra_resultado: bool,
     /// Mensaje de error más reciente, recuperable mediante una nueva entrada.
     error: Option<String>,
 }
@@ -16,34 +19,34 @@ pub struct SesionCalculadora {
 impl SesionCalculadora {
     /// Devuelve el texto que debe aparecer en la pantalla.
     pub fn texto_pantalla(&self) -> &str {
-        self.error
-            .as_deref()
-            .or(self.resultado.as_deref())
-            .unwrap_or_else(|| {
-                if self.entrada.is_empty() {
-                    "0"
-                } else {
-                    &self.entrada
-                }
-            })
+        self.error.as_deref().unwrap_or_else(|| {
+            if self.entrada.is_empty() {
+                "0"
+            } else {
+                &self.entrada
+            }
+        })
+    }
+
+    /// Indica si la pantalla muestra un mensaje de error recuperable.
+    pub fn hay_error(&self) -> bool {
+        self.error.is_some()
     }
 
     /// Incorpora un dígito, operador o paréntesis a la expresión actual.
     ///
-    /// Después de un error inicia una entrada nueva. Después de un resultado,
-    /// los operadores visuales `+`, `−`, `×` y `÷` continúan desde ese valor;
-    /// cualquier otro token inicia otra expresión. La sintaxis se valida al calcular.
+    /// Después de un resultado, un operador binario o `%` continúa desde
+    /// ese valor. Un porcentaje al inicio se aplica al cero de la pantalla.
+    /// La sintaxis se valida al calcular.
     pub fn insertar(&mut self, token: &str) {
-        if self.error.take().is_some() {
+        let habia_resultado = std::mem::take(&mut self.muestra_resultado);
+        if self.error.take().is_some()
+            || (habia_resultado && !matches!(token, "+" | "−" | "×" | "÷" | "%"))
+        {
             self.entrada.clear();
-            self.resultado = None;
         }
-        if let Some(resultado) = self.resultado.take() {
-            if matches!(token, "+" | "−" | "×" | "÷") {
-                self.entrada = resultado;
-            } else {
-                self.entrada.clear();
-            }
+        if self.entrada.is_empty() && token == "%" {
+            self.entrada.push('0');
         }
         self.entrada.push_str(token);
     }
@@ -53,6 +56,33 @@ impl SesionCalculadora {
     /// Traduce los operadores visuales a la sintaxis del dominio. Una entrada
     /// vacía o inválida muestra un error que se elimina al insertar o limpiar.
     pub fn calcular(&mut self) {
+        if self.hay_error() {
+            return;
+        }
+
+        let resultado = self.evaluar_entrada();
+        self.registrar_calculo(resultado);
+    }
+
+    /// Aplica inmediatamente la raíz a la expresión o al resultado visible.
+    ///
+    /// Al iniciar la sesión usa el cero de la pantalla. Si ya hay un error,
+    /// lo conserva hasta que se introduzca una expresión nueva o se limpie.
+    pub fn calcular_raiz(&mut self) {
+        if self.hay_error() {
+            return;
+        }
+
+        let valor = if self.entrada.is_empty() {
+            Ok(0.0)
+        } else {
+            self.evaluar_entrada()
+        };
+        self.registrar_calculo(valor.and_then(raiz_cuadrada));
+    }
+
+    /// Traduce los operadores visuales y evalúa la entrada con el dominio.
+    fn evaluar_entrada(&self) -> Result<f64, ErrorCalculo> {
         let expresion: String = self
             .entrada
             .chars()
@@ -64,22 +94,25 @@ impl SesionCalculadora {
             })
             .collect();
 
-        match evaluar(&expresion) {
-            Ok(resultado) => {
-                self.resultado = Some(resultado.to_string());
+        evaluar(&expresion)
+    }
+
+    /// Deja el resultado disponible para encadenar y muestra errores recuperables.
+    fn registrar_calculo(&mut self, resultado: Result<f64, ErrorCalculo>) {
+        self.muestra_resultado = resultado.is_ok();
+        match resultado {
+            Ok(valor) => {
+                self.entrada = valor.to_string();
                 self.error = None;
             }
-            Err(error) => {
-                self.resultado = None;
-                self.error = Some(error.to_string());
-            }
+            Err(error) => self.error = Some(error.to_string()),
         }
     }
 
     /// Restablece la pantalla y elimina errores y resultados previos.
     pub fn limpiar(&mut self) {
         self.entrada.clear();
-        self.resultado = None;
+        self.muestra_resultado = false;
         self.error = None;
     }
 }
@@ -167,6 +200,62 @@ mod tests {
         sesion.insertar("7");
         sesion.calcular();
         assert_eq!(sesion.texto_pantalla(), "7");
+    }
+
+    /// Calcula la raíz de una expresión completa y permite encadenar cálculos.
+    #[test]
+    fn encadena_raiz_igual_y_operador() {
+        let mut sesion = SesionCalculadora::default();
+        sesion.insertar("80+1");
+        sesion.calcular_raiz();
+        assert_eq!(sesion.texto_pantalla(), "9");
+
+        sesion.calcular();
+        assert_eq!(sesion.texto_pantalla(), "9");
+        sesion.calcular_raiz();
+        assert_eq!(sesion.texto_pantalla(), "3");
+        sesion.insertar("×");
+        sesion.insertar("2");
+        sesion.calcular();
+        assert_eq!(sesion.texto_pantalla(), "6");
+    }
+
+    /// Distingue una raíz negativa de una expresión incompleta y recupera la sesión.
+    #[test]
+    fn recupera_la_sesion_tras_errores_de_raiz() {
+        let mut sesion = SesionCalculadora::default();
+        sesion.insertar("−9");
+        sesion.calcular_raiz();
+        assert_eq!(
+            sesion.texto_pantalla(),
+            "No se puede calcular la raíz cuadrada de un número negativo"
+        );
+
+        sesion.calcular();
+        assert!(sesion.hay_error());
+        sesion.insertar("7+");
+        sesion.calcular_raiz();
+        assert_eq!(sesion.texto_pantalla(), "La expresión no es válida");
+        sesion.limpiar();
+        sesion.calcular_raiz();
+        assert_eq!(sesion.texto_pantalla(), "0");
+    }
+
+    /// El porcentaje parte de cero o continúa desde el resultado visible.
+    #[test]
+    fn inserta_porcentaje_sobre_cero_o_resultado() {
+        let mut sesion = SesionCalculadora::default();
+        sesion.insertar("%");
+        assert_eq!(sesion.texto_pantalla(), "0%");
+        sesion.calcular();
+        assert_eq!(sesion.texto_pantalla(), "0");
+
+        sesion.insertar("20+30");
+        sesion.calcular();
+        sesion.insertar("%");
+        assert_eq!(sesion.texto_pantalla(), "50%");
+        sesion.calcular();
+        assert_eq!(sesion.texto_pantalla(), "0.5");
     }
 
     /// Traduce resta y división visuales antes de evaluar el dominio.

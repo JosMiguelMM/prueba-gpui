@@ -3,14 +3,18 @@
 //! La gramática aplica la precedencia convencional: primero multiplicación y
 //! división, después suma y resta, con evaluación de izquierda a derecha entre
 //! operadores de la misma prioridad. Los paréntesis agrupan subexpresiones.
+//! El porcentaje posfijo se aplica al valor primario antes de los signos unarios.
+
+use super::cientificas::porcentaje;
 
 use crate::dominio::error::ErrorCalculo;
 
-/// Evalúa una expresión con números decimales, signos, paréntesis y cuatro operaciones.
+/// Evalúa expresiones con decimales, signos, paréntesis, porcentajes y las cuatro operaciones básicas.
 ///
 /// Los espacios ASCII se ignoran. La multiplicación y la división tienen prioridad
 /// sobre la suma y la resta; los operadores del mismo nivel se resuelven de
 /// izquierda a derecha. Los signos unarios permiten escribir valores negativos.
+/// Un `%` después de un número o grupo divide ese valor entre cien.
 ///
 /// # Ejemplos
 ///
@@ -95,7 +99,18 @@ impl<'a> Analizador<'a> {
         } else if self.consumir(b'-') {
             validar_resultado(-self.unario()?)
         } else {
-            self.primario()
+            self.posfijo()
+        }
+    }
+
+    /// Aplica como máximo un porcentaje al número o grupo anterior.
+    fn posfijo(&mut self) -> Result<f64, ErrorCalculo> {
+        let valor = self.primario()?;
+        self.ignorar_espacios();
+        if self.consumir(b'%') {
+            porcentaje(valor)
+        } else {
+            Ok(valor)
         }
     }
 
@@ -211,6 +226,29 @@ mod pruebas {
             ("+4", 4.0),
         ] {
             assert_eq!(evaluar(expresion), Ok(esperado), "{expresion}");
+        }
+    }
+
+    /// El porcentaje se aplica al valor primario antes de la aritmética binaria.
+    #[test]
+    fn evalua_porcentajes_posfijos() {
+        for (expresion, esperado) in [
+            ("50%", 0.5),
+            ("-25%", -0.25),
+            ("(20 + 30)%", 0.5),
+            ("200 * 10%", 20.0),
+            ("200 + 10%", 200.1),
+        ] {
+            assert_eq!(evaluar(expresion), Ok(esperado), "{expresion}");
+        }
+        assert_eq!(evaluar("1 / 0%"), Err(ErrorCalculo::DivisionPorCero));
+    }
+
+    /// Rechaza porcentajes sin operando o repetidos sobre un mismo valor.
+    #[test]
+    fn rechaza_porcentajes_mal_formados() {
+        for expresion in ["%2", "2+%", "50%%"] {
+            assert_eq!(evaluar(expresion), Err(ErrorCalculo::SintaxisInvalida));
         }
     }
 

@@ -3,7 +3,7 @@
 use gpui::{Context, Window, div, prelude::*, px, rgb};
 use prueba_gpui::aplicacion::SesionCalculadora;
 
-use super::componentes::{escala_visual, tecla, tecla_inactiva};
+use super::componentes::{escala_visual, tecla};
 
 /// Vista interactiva que conserva una única sesión de cálculo.
 #[derive(Default)]
@@ -19,6 +19,7 @@ impl Render for Calculadora {
             f32::from(window.viewport_size().height),
         );
         let pantalla = self.sesion.texto_pantalla().to_owned();
+        let tamano_pantalla = if self.sesion.hay_error() { 16. } else { 32. };
         let contenido = div()
             .size_full()
             .flex()
@@ -47,7 +48,9 @@ impl Render for Calculadora {
                             .justify_center()
                             .rounded_lg()
                             .bg(rgb(0x111214))
-                            .text_size(px(32. * escala))
+                            .px(px(8. * escala))
+                            .text_center()
+                            .text_size(px(tamano_pantalla * escala))
                             .text_color(rgb(0xffffff))
                             .child(pantalla),
                     )
@@ -195,7 +198,15 @@ impl Render for Calculadora {
                             cx.notify();
                         }),
                     ))
-                    .child(tecla_inactiva("√", 1, escala))
+                    .child(tecla(
+                        "√",
+                        1,
+                        escala,
+                        cx.listener(|this, _, _, cx| {
+                            this.sesion.calcular_raiz();
+                            cx.notify();
+                        }),
+                    ))
                     .child(tecla(
                         "0",
                         2,
@@ -214,7 +225,15 @@ impl Render for Calculadora {
                             cx.notify();
                         }),
                     ))
-                    .child(tecla_inactiva("%", 1, escala))
+                    .child(tecla(
+                        "%",
+                        1,
+                        escala,
+                        cx.listener(|this, _, _, cx| {
+                            this.sesion.insertar("%");
+                            cx.notify();
+                        }),
+                    ))
                     .child(tecla(
                         "=",
                         3,

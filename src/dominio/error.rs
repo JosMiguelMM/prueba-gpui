@@ -2,14 +2,16 @@
 
 use std::fmt;
 
-/// Describe por qué no se pudo evaluar una expresión aritmética.
+/// Describe por qué no se pudo completar un cálculo.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum ErrorCalculo {
     /// La entrada está vacía o no respeta la sintaxis aritmética admitida.
     SintaxisInvalida,
     /// Se intentó dividir un valor entre cero.
     DivisionPorCero,
-    /// Una operación produjo infinito o NaN.
+    /// Se intentó calcular la raíz cuadrada real de un número negativo.
+    RaizDeNegativo,
+    /// Se encontró un valor infinito o NaN.
     ResultadoNoFinito,
 }
 
@@ -19,6 +21,9 @@ impl fmt::Display for ErrorCalculo {
         match self {
             Self::SintaxisInvalida => f.write_str("La expresión no es válida"),
             Self::DivisionPorCero => f.write_str("No se puede dividir entre cero"),
+            Self::RaizDeNegativo => {
+                f.write_str("No se puede calcular la raíz cuadrada de un número negativo")
+            }
             Self::ResultadoNoFinito => f.write_str("El resultado no es un número finito"),
         }
     }

@@ -17,15 +17,6 @@ pub(super) fn tecla(
         .on_click(accion)
 }
 
-/// Construye un control visible que todavía no ejecuta una operación.
-pub(super) fn tecla_inactiva(
-    etiqueta: &'static str,
-    columnas: u16,
-    escala: f32,
-) -> impl IntoElement {
-    estilo_tecla(etiqueta, columnas, escala)
-}
-
 /// Aplica el estilo compartido de las teclas.
 fn estilo_tecla(etiqueta: &'static str, columnas: u16, escala: f32) -> gpui::Div {
     div()

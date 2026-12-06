@@ -2,23 +2,53 @@
 
 ## Purpose
 
-Presenta una calculadora básica en una ventana nativa para establecer la interfaz visual antes de añadir interacciones y cálculos.
+Presenta una calculadora básica en una ventana nativa con evaluación de expresiones y errores recuperables.
 
 ## Requirements
 
 ### Requirement: La interfaz muestra una pantalla y un teclado básico
-La interfaz SHALL mostrar una pantalla con el valor inicial `0` y botones visibles para los dígitos del 0 al 9, suma, resta, multiplicación, división, porcentaje, raíz cuadrada, separador decimal, borrar e igual.
+La interfaz SHALL mostrar una pantalla con el valor inicial `0` y botones visibles para los dígitos del 0 al 9, suma, resta, multiplicación, división, porcentaje, raíz cuadrada, separador decimal, paréntesis, borrar e igual.
 
 #### Scenario: Se muestra la calculadora al abrir la aplicación
 - **WHEN** se inicia la aplicación
 - **THEN** la interfaz presenta la pantalla con `0` y todos los botones requeridos
 
-### Requirement: Los botones son únicamente visuales
-Los botones SHALL permanecer sin acciones asociadas: pulsarlos no cambiará la pantalla ni ejecutará cálculos.
+### Requirement: La interfaz permite construir y evaluar expresiones
 
-#### Scenario: Se pulsa un botón del teclado
-- **WHEN** se pulsa cualquier botón de dígito, operación, decimal, borrar, porcentaje, raíz cuadrada o igual
-- **THEN** no se produce ningún cambio en la pantalla ni se realiza una operación
+La interfaz SHALL permitir construir expresiones con dígitos, punto decimal, operaciones básicas y paréntesis. El botón `=` SHALL mostrar el resultado o un error recuperable, y `C` SHALL restablecer la pantalla a `0`.
+
+#### Scenario: Se evalúa una expresión aritmética
+
+- **WHEN** se introduce `2 + 3 × 4` y se pulsa `=`
+- **THEN** la pantalla muestra `14`
+
+### Requirement: La tecla de raíz cuadrada calcula de inmediato
+
+La tecla `√` SHALL aplicar la raíz cuadrada real a la expresión completa, al resultado visible o a cero si la sesión está vacía. El resultado SHALL quedar disponible para encadenar cálculos.
+
+#### Scenario: Se calcula la raíz de una expresión
+
+- **WHEN** se introduce `9 + 7` y se pulsa `√`
+- **THEN** la pantalla muestra `4`
+
+#### Scenario: Se intenta calcular una raíz negativa
+
+- **WHEN** se introduce `−9` y se pulsa `√`
+- **THEN** la pantalla muestra el error de raíz negativa y permite recuperarse con `C` o con una nueva entrada
+
+### Requirement: La tecla de porcentaje añade un operador posfijo
+
+La tecla `%` SHALL añadir un operador que divide entre cien el número o grupo anterior al evaluar la expresión. Si se pulsa con un resultado visible, ese resultado SHALL convertirse en el operando. Si la sesión está vacía, el operando SHALL ser cero.
+
+#### Scenario: Se calcula un porcentaje de una cantidad
+
+- **WHEN** se introduce `200 × 10%` y se pulsa `=`
+- **THEN** la pantalla muestra `20`
+
+#### Scenario: Se calcula el porcentaje de un resultado
+
+- **WHEN** la pantalla muestra el resultado `50` y se pulsa `%` seguido de `=`
+- **THEN** la pantalla muestra `0.5`
 
 ### Requirement: La calculadora adapta sus elementos al tamaño de la ventana
 La interfaz SHALL abrir en una ventana compacta, permitir redimensionarla y distribuir pantalla, teclado, texto y separaciones según el espacio disponible. SHALL mantener cuatro columnas y el cero de doble ancho, sin recortes, solapamientos ni desplazamiento desde el tamaño mínimo admitido.
