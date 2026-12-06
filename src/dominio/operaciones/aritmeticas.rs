@@ -5,7 +5,7 @@
 //! operadores de la misma prioridad. Los paréntesis agrupan subexpresiones.
 //! El porcentaje posfijo se aplica al valor primario antes de los signos unarios.
 
-use super::cientificas::porcentaje;
+use super::cientificas::{porcentaje, raiz, raiz_cuadrada};
 
 use crate::dominio::error::ErrorCalculo;
 
@@ -15,6 +15,8 @@ use crate::dominio::error::ErrorCalculo;
 /// sobre la suma y la resta; los operadores del mismo nivel se resuelven de
 /// izquierda a derecha. Los signos unarios permiten escribir valores negativos.
 /// Un `%` después de un número o grupo divide ese valor entre cien.
+/// La raíz se evalúa antes de los operadores binarios básicos. Escribe `√9` para
+/// una raíz cuadrada, `3√27` para una cúbica o `√(9 + 7)` para agrupar el radicando.
 ///
 /// # Ejemplos
 ///
@@ -99,7 +101,35 @@ impl<'a> Analizador<'a> {
         } else if self.consumir(b'-') {
             validar_resultado(-self.unario()?)
         } else {
-            self.posfijo()
+            self.radical()
+        }
+    }
+
+    /// Analiza una raíz cuadrada prefija o una raíz con índice explícito.
+    ///
+    /// El radicando puede incluir un signo o una raíz anidada. Los paréntesis
+    /// delimitan expresiones que forman el índice o el radicando completo.
+    fn radical(&mut self) -> Result<f64, ErrorCalculo> {
+        if self.consumir_radical() {
+            return raiz_cuadrada(self.unario()?);
+        }
+
+        let valor = self.posfijo()?;
+        if self.consumir_radical() {
+            raiz(valor, self.unario()?)
+        } else {
+            Ok(valor)
+        }
+    }
+
+    /// Consume el símbolo UTF-8 de raíz en la posición actual.
+    fn consumir_radical(&mut self) -> bool {
+        let simbolo = "√".as_bytes();
+        if self.entrada[self.posicion..].starts_with(simbolo) {
+            self.posicion += simbolo.len();
+            true
+        } else {
+            false
         }
     }
 
@@ -226,6 +256,38 @@ mod pruebas {
             ("+4", 4.0),
         ] {
             assert_eq!(evaluar(expresion), Ok(esperado), "{expresion}");
+        }
+    }
+
+    /// Evalúa raíces prefijas e indexadas dentro de expresiones aritméticas.
+    #[test]
+    fn evalua_raices_con_indice_opcional() {
+        for (expresion, esperado) in [
+            ("√9", 3.0),
+            ("√0", 0.0),
+            ("√(9 + 7)", 4.0),
+            ("3√27", 3.0),
+            ("3√-27", -3.0),
+            ("2 * 4√16 + 1", 5.0),
+            ("1√-6", -6.0),
+            ("5√(-32)", -2.0),
+        ] {
+            assert_eq!(evaluar(expresion), Ok(esperado), "{expresion}");
+        }
+    }
+
+    /// Rechaza índices inválidos, raíces pares de negativos y radicales incompletos.
+    #[test]
+    fn rechaza_raices_invalidas() {
+        for (expresion, error) in [
+            ("0√9", ErrorCalculo::IndiceRaizInvalido),
+            ("2.5√9", ErrorCalculo::IndiceRaizInvalido),
+            ("(-3)√9", ErrorCalculo::IndiceRaizInvalido),
+            ("√-9", ErrorCalculo::RaizDeNegativo),
+            ("4√-16", ErrorCalculo::RaizDeNegativo),
+            ("3√", ErrorCalculo::SintaxisInvalida),
+        ] {
+            assert_eq!(evaluar(expresion), Err(error), "{expresion}");
         }
     }
 

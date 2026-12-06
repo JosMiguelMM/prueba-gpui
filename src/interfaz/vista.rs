@@ -203,7 +203,7 @@ impl Render for Calculadora {
                         1,
                         escala,
                         cx.listener(|this, _, _, cx| {
-                            this.sesion.calcular_raiz();
+                            this.sesion.insertar("√");
                             cx.notify();
                         }),
                     ))

@@ -9,8 +9,10 @@ pub enum ErrorCalculo {
     SintaxisInvalida,
     /// Se intentó dividir un valor entre cero.
     DivisionPorCero,
-    /// Se intentó calcular la raíz cuadrada real de un número negativo.
+    /// Se intentó calcular una raíz de índice par de un número negativo.
     RaizDeNegativo,
+    /// El índice de la raíz no es un entero positivo.
+    IndiceRaizInvalido,
     /// Se encontró un valor infinito o NaN.
     ResultadoNoFinito,
 }
@@ -22,7 +24,10 @@ impl fmt::Display for ErrorCalculo {
             Self::SintaxisInvalida => f.write_str("La expresión no es válida"),
             Self::DivisionPorCero => f.write_str("No se puede dividir entre cero"),
             Self::RaizDeNegativo => {
-                f.write_str("No se puede calcular la raíz cuadrada de un número negativo")
+                f.write_str("No existe una raíz de índice par para un número negativo")
+            }
+            Self::IndiceRaizInvalido => {
+                f.write_str("El índice de la raíz debe ser un entero positivo")
             }
             Self::ResultadoNoFinito => f.write_str("El resultado no es un número finito"),
         }

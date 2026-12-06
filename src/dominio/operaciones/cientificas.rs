@@ -1,4 +1,4 @@
-//! Operaciones unarias de raíz cuadrada y porcentaje.
+//! Operaciones de raíz real y porcentaje.
 
 use crate::dominio::error::ErrorCalculo;
 
@@ -9,11 +9,34 @@ use crate::dominio::error::ErrorCalculo;
 /// Devuelve `RaizDeNegativo` para valores negativos finitos y
 /// `ResultadoNoFinito` para infinito o NaN.
 pub fn raiz_cuadrada(valor: f64) -> Result<f64, ErrorCalculo> {
+    raiz(2.0, valor)
+}
+
+/// Calcula la raíz real de un valor con un índice entero positivo.
+///
+/// Los números negativos admiten raíces de índice impar.
+///
+/// # Errores
+///
+/// Devuelve `IndiceRaizInvalido` para índices menores que uno o fraccionarios,
+/// `RaizDeNegativo` para raíces pares de números negativos y
+/// `ResultadoNoFinito` para infinito o NaN.
+pub fn raiz(indice: f64, valor: f64) -> Result<f64, ErrorCalculo> {
+    let indice = validar_finito(indice)?;
     let valor = validar_finito(valor)?;
-    if valor < 0.0 {
+    if indice < 1.0 || indice.fract() != 0.0 {
+        return Err(ErrorCalculo::IndiceRaizInvalido);
+    }
+    if valor < 0.0 && indice % 2.0 == 0.0 {
         return Err(ErrorCalculo::RaizDeNegativo);
     }
-    Ok(valor.sqrt())
+
+    Ok(match indice {
+        1.0 => valor,
+        2.0 => valor.sqrt(),
+        3.0 => valor.cbrt(),
+        _ => valor.abs().powf(1.0 / indice).copysign(valor),
+    })
 }
 
 /// Convierte un porcentaje a su proporción dividiéndolo entre cien.

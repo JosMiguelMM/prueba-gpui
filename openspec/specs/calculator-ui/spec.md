@@ -7,7 +7,7 @@ Presenta una calculadora básica en una ventana nativa con evaluación de expres
 ## Requirements
 
 ### Requirement: La interfaz muestra una pantalla y un teclado básico
-La interfaz SHALL mostrar una pantalla con el valor inicial `0` y botones visibles para los dígitos del 0 al 9, suma, resta, multiplicación, división, porcentaje, raíz cuadrada, separador decimal, paréntesis, borrar e igual.
+La interfaz SHALL mostrar una pantalla con el valor inicial `0` y botones visibles para los dígitos del 0 al 9, suma, resta, multiplicación, división, porcentaje, raíz, separador decimal, paréntesis, borrar e igual.
 
 #### Scenario: Se muestra la calculadora al abrir la aplicación
 - **WHEN** se inicia la aplicación
@@ -22,19 +22,24 @@ La interfaz SHALL permitir construir expresiones con dígitos, punto decimal, op
 - **WHEN** se introduce `2 + 3 × 4` y se pulsa `=`
 - **THEN** la pantalla muestra `14`
 
-### Requirement: La tecla de raíz cuadrada calcula de inmediato
+### Requirement: La tecla de raíz admite un índice opcional
 
-La tecla `√` SHALL aplicar la raíz cuadrada real a la expresión completa, al resultado visible o a cero si la sesión está vacía. El resultado SHALL quedar disponible para encadenar cálculos.
+La tecla `√` SHALL insertar el radical en la expresión. Al pulsar `=`, el número o grupo anterior SHALL indicar el índice, que debe ser un entero positivo. Si se omite, el índice SHALL ser dos. Las raíces de índice impar SHALL aceptar radicandos negativos.
 
-#### Scenario: Se calcula la raíz de una expresión
+#### Scenario: Se calcula una raíz cúbica
 
-- **WHEN** se introduce `9 + 7` y se pulsa `√`
+- **WHEN** se introduce `3√27` y se pulsa `=`
+- **THEN** la pantalla muestra `3`
+
+#### Scenario: Se omite el índice
+
+- **WHEN** se introduce `√(9 + 7)` y se pulsa `=`
 - **THEN** la pantalla muestra `4`
 
-#### Scenario: Se intenta calcular una raíz negativa
+#### Scenario: Se intenta calcular una raíz par de un número negativo
 
-- **WHEN** se introduce `−9` y se pulsa `√`
-- **THEN** la pantalla muestra el error de raíz negativa y permite recuperarse con `C` o con una nueva entrada
+- **WHEN** se introduce `√−9` y se pulsa `=`
+- **THEN** la pantalla muestra un error y permite recuperarse con `C` o con una nueva entrada
 
 ### Requirement: La tecla de porcentaje añade un operador posfijo
 
