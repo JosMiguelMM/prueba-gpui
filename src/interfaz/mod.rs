@@ -6,14 +6,17 @@ pub(crate) mod monitor_recursos;
 mod ventana;
 mod vista;
 
-use gpui::{App, AppContext, Bounds, TitlebarOptions, WindowBounds, WindowOptions, px, size};
+use gpui::{
+    App, AppContext, AsyncApp, Bounds, TitlebarOptions, WindowBounds, WindowOptions, px, size,
+};
 use vista::Calculadora;
 
 /// Inicia GPUI y abre una ventana centrada con la vista de la calculadora.
+/// Activa la aplicación cuando se abre la ventana y la cierra si la apertura falla.
 pub fn iniciar() {
     ventana::aplicacion().run(|cx: &mut App| {
         let bounds = WindowBounds::Windowed(Bounds::centered(None, size(px(360.), px(520.)), cx));
-        let resultado = cx.open_window(
+        let apertura = cx.open_window(
             WindowOptions {
                 window_bounds: Some(bounds),
                 window_min_size: Some(size(px(280.), px(400.))),
@@ -27,11 +30,16 @@ pub fn iniciar() {
             },
             |_, cx| cx.new(|_| Calculadora::default()),
         );
-        if let Err(error) = resultado {
-            eprintln!("No se pudo abrir la ventana de la calculadora: {error}");
-            cx.quit();
-            return;
-        }
-        cx.activate(true);
+        cx.spawn(async move |cx: &mut AsyncApp| {
+            let resultado = apertura.await;
+            cx.update(|app| match resultado {
+                Ok(_) => app.activate(true),
+                Err(error) => {
+                    eprintln!("No se pudo abrir la ventana de la calculadora: {error}");
+                    app.quit();
+                }
+            });
+        })
+        .detach();
     });
 }
